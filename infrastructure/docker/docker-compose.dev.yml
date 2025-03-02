@@ -1,0 +1,54 @@
+services:
+  market-data:
+    build:
+      target: development
+    volumes:
+      - ../../services/market-data/src:/app/src
+    environment:
+      - ENVIRONMENT=development
+      - LOG_LEVEL=DEBUG
+    ports:
+      - "8000:8000"
+
+  portfolio:
+    build:
+      target: development
+    volumes:
+      - ../../services/portfolio/src:/app/src
+    environment:
+      - ENVIRONMENT=development
+      - LOG_LEVEL=DEBUG
+    ports:
+      - "8001:8001"
+
+  analytics:
+    build:
+      target: development
+    volumes:
+      - ../../services/analytics/src:/app/src
+    environment:
+      - ENVIRONMENT=development
+      - LOG_LEVEL=DEBUG
+    ports:
+      - "8002:8002"
+
+  insight:
+    build:
+      target: development
+    volumes:
+      - ../../services/insight/src:/app/src
+    environment:
+      - ENVIRONMENT=development
+      - LOG_LEVEL=DEBUG
+    ports:
+      - "8003:8003"
+
+  frontend:
+    build:
+      target: development
+    volumes:
+      - ../../frontend/src:/app/src
+    environment:
+      - NEXT_PUBLIC_API_URL=http://localhost
+    ports:
+      - "3000:3000"

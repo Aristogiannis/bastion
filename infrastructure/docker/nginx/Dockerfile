@@ -1,0 +1,8 @@
+FROM nginx:1.25-alpine
+
+RUN rm /etc/nginx/conf.d/default.conf
+
+COPY nginx.conf /etc/nginx/conf.d/bastion.conf
+COPY proxy_params /etc/nginx/proxy_params
+
+EXPOSE 80
