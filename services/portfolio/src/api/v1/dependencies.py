@@ -12,11 +12,25 @@ from src.application.use_cases.authenticate_user import (
     RefreshTokenUseCase,
     RegisterUserUseCase,
 )
+from src.application.use_cases.create_portfolio import (
+    CreatePortfolioUseCase,
+    DeletePortfolioUseCase,
+    GetPortfoliosUseCase,
+    UpdatePortfolioUseCase,
+)
+from src.domain.repositories.holding_repository import HoldingRepository
+from src.domain.repositories.portfolio_repository import PortfolioRepository
 from src.domain.repositories.user_repository import UserRepository
 from src.infrastructure.auth.jwt_service import JWTService
 from src.infrastructure.auth.password_hasher import PasswordHasher
 from src.infrastructure.config import Settings, get_settings
 from src.infrastructure.database import get_session
+from src.infrastructure.persistence.postgres_holding_repo import (
+    PostgresHoldingRepository,
+)
+from src.infrastructure.persistence.postgres_portfolio_repo import (
+    PostgresPortfolioRepository,
+)
 from src.infrastructure.persistence.postgres_user_repo import PostgresUserRepository
 
 
@@ -61,8 +75,22 @@ async def get_user_repository(
     return PostgresUserRepository(session)
 
 
+async def get_portfolio_repository(
+    session: AsyncSession = Depends(get_session),
+) -> PortfolioRepository:
+    """Provide a PortfolioRepository backed by PostgreSQL."""
+    return PostgresPortfolioRepository(session)
+
+
+async def get_holding_repository(
+    session: AsyncSession = Depends(get_session),
+) -> HoldingRepository:
+    """Provide a HoldingRepository backed by PostgreSQL."""
+    return PostgresHoldingRepository(session)
+
+
 # ------------------------------------------------------------------
-# Use-case dependencies
+# Use-case dependencies (auth)
 # ------------------------------------------------------------------
 
 
@@ -92,3 +120,36 @@ async def get_refresh_use_case(
 ) -> RefreshTokenUseCase:
     """Provide the RefreshTokenUseCase with its dependencies."""
     return RefreshTokenUseCase(jwt_service=jwt_svc)
+
+
+# ------------------------------------------------------------------
+# Use-case dependencies (portfolio)
+# ------------------------------------------------------------------
+
+
+async def get_create_portfolio_use_case(
+    repo: PortfolioRepository = Depends(get_portfolio_repository),
+) -> CreatePortfolioUseCase:
+    """Provide the CreatePortfolioUseCase with its dependencies."""
+    return CreatePortfolioUseCase(portfolio_repository=repo)
+
+
+async def get_portfolios_use_case(
+    repo: PortfolioRepository = Depends(get_portfolio_repository),
+) -> GetPortfoliosUseCase:
+    """Provide the GetPortfoliosUseCase with its dependencies."""
+    return GetPortfoliosUseCase(portfolio_repository=repo)
+
+
+async def get_update_portfolio_use_case(
+    repo: PortfolioRepository = Depends(get_portfolio_repository),
+) -> UpdatePortfolioUseCase:
+    """Provide the UpdatePortfolioUseCase with its dependencies."""
+    return UpdatePortfolioUseCase(portfolio_repository=repo)
+
+
+async def get_delete_portfolio_use_case(
+    repo: PortfolioRepository = Depends(get_portfolio_repository),
+) -> DeletePortfolioUseCase:
+    """Provide the DeletePortfolioUseCase with its dependencies."""
+    return DeletePortfolioUseCase(portfolio_repository=repo)
