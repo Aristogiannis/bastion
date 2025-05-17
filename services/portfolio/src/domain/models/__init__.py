@@ -4,7 +4,7 @@
 # - User accounts and authentication
 # - Portfolio (named collection of holdings)
 # - Holding (position in an asset within a portfolio)
-# - Transaction (buy/sell/deposit/withdraw records)
+# - Transaction (buy/sell/dividend records)
 
 from src.domain.models.holding import Holding, HoldingDetail
 from src.domain.models.portfolio import (
@@ -12,6 +12,12 @@ from src.domain.models.portfolio import (
     PortfolioCreate,
     PortfolioSummary,
     PortfolioUpdate,
+)
+from src.domain.models.transaction import (
+    Transaction,
+    TransactionCreate,
+    TransactionDetail,
+    TransactionType,
 )
 from src.domain.models.user import User, UserCreate, UserResponse
 
@@ -22,6 +28,10 @@ __all__ = [
     "PortfolioCreate",
     "PortfolioSummary",
     "PortfolioUpdate",
+    "Transaction",
+    "TransactionCreate",
+    "TransactionDetail",
+    "TransactionType",
     "User",
     "UserCreate",
     "UserResponse",

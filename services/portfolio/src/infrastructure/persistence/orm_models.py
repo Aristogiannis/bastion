@@ -3,11 +3,21 @@
 from __future__ import annotations
 
 import uuid
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 from decimal import Decimal
 
-from sqlalchemy import ForeignKey, Index, Numeric, String, Text, UniqueConstraint, func
-from sqlalchemy.dialects.postgresql import UUID as PG_UUID
+from sqlalchemy import (
+    BigInteger,
+    Date,
+    ForeignKey,
+    Index,
+    Numeric,
+    String,
+    Text,
+    UniqueConstraint,
+    func,
+)
+from sqlalchemy.dialects.postgresql import JSONB, UUID as PG_UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column, relationship
 
 
@@ -154,3 +164,115 @@ class HoldingModel(Base):
 
     # Relationships
     portfolio: Mapped[PortfolioModel] = relationship(back_populates="holdings")
+
+
+class TransactionModel(Base):
+    """ORM model for the ``transactions`` table."""
+
+    __tablename__ = "transactions"
+    __table_args__ = (
+        Index(
+            "ix_transactions_portfolio_executed",
+            "portfolio_id",
+            "executed_at",
+        ),
+    )
+
+    id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        primary_key=True,
+        default=uuid.uuid4,
+        server_default=func.gen_random_uuid(),
+    )
+    portfolio_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("portfolios.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    symbol: Mapped[str] = mapped_column(
+        String(10),
+        nullable=False,
+    )
+    transaction_type: Mapped[str] = mapped_column(
+        String(10),
+        nullable=False,
+    )
+    quantity: Mapped[Decimal] = mapped_column(
+        Numeric(16, 8),
+        nullable=False,
+    )
+    price: Mapped[Decimal] = mapped_column(
+        Numeric(12, 4),
+        nullable=False,
+    )
+    fees: Mapped[Decimal] = mapped_column(
+        Numeric(10, 4),
+        nullable=False,
+        default=Decimal("0"),
+        server_default="0",
+    )
+    notes: Mapped[str | None] = mapped_column(
+        Text,
+        nullable=True,
+    )
+    executed_at: Mapped[datetime] = mapped_column(
+        nullable=False,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        nullable=False,
+        server_default=func.now(),
+        default=lambda: datetime.now(timezone.utc),
+    )
+
+    # Relationships
+    portfolio: Mapped[PortfolioModel] = relationship()
+
+
+class PortfolioSnapshotModel(Base):
+    """ORM model for the ``portfolio_snapshots`` table."""
+
+    __tablename__ = "portfolio_snapshots"
+    __table_args__ = (
+        UniqueConstraint(
+            "portfolio_id", "snapshot_date", name="uq_snapshots_portfolio_date"
+        ),
+    )
+
+    id: Mapped[int] = mapped_column(
+        BigInteger,
+        primary_key=True,
+        autoincrement=True,
+    )
+    portfolio_id: Mapped[uuid.UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("portfolios.id", ondelete="CASCADE"),
+        nullable=False,
+    )
+    total_value: Mapped[Decimal] = mapped_column(
+        Numeric(16, 4),
+        nullable=False,
+    )
+    total_cost: Mapped[Decimal] = mapped_column(
+        Numeric(16, 4),
+        nullable=False,
+    )
+    daily_pnl: Mapped[Decimal] = mapped_column(
+        Numeric(16, 4),
+        nullable=False,
+    )
+    snapshot_date: Mapped[date] = mapped_column(
+        Date,
+        nullable=False,
+    )
+    holdings_json: Mapped[dict | None] = mapped_column(
+        JSONB,
+        nullable=True,
+    )
+    created_at: Mapped[datetime] = mapped_column(
+        nullable=False,
+        server_default=func.now(),
+        default=lambda: datetime.now(timezone.utc),
+    )
+
+    # Relationships
+    portfolio: Mapped[PortfolioModel] = relationship()
