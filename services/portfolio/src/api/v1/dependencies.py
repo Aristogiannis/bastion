@@ -18,9 +18,15 @@ from src.application.use_cases.create_portfolio import (
     GetPortfoliosUseCase,
     UpdatePortfolioUseCase,
 )
+from src.application.use_cases.record_transaction import RecordTransactionUseCase
 from src.domain.repositories.holding_repository import HoldingRepository
 from src.domain.repositories.portfolio_repository import PortfolioRepository
+from src.domain.repositories.transaction_repository import TransactionRepository
 from src.domain.repositories.user_repository import UserRepository
+from src.domain.services.cost_basis_calculator import (
+    CostBasisCalculator,
+    FIFOStrategy,
+)
 from src.infrastructure.auth.jwt_service import JWTService
 from src.infrastructure.auth.password_hasher import PasswordHasher
 from src.infrastructure.config import Settings, get_settings
@@ -30,6 +36,9 @@ from src.infrastructure.persistence.postgres_holding_repo import (
 )
 from src.infrastructure.persistence.postgres_portfolio_repo import (
     PostgresPortfolioRepository,
+)
+from src.infrastructure.persistence.postgres_transaction_repo import (
+    PostgresTransactionRepository,
 )
 from src.infrastructure.persistence.postgres_user_repo import PostgresUserRepository
 
@@ -153,3 +162,38 @@ async def get_delete_portfolio_use_case(
 ) -> DeletePortfolioUseCase:
     """Provide the DeletePortfolioUseCase with its dependencies."""
     return DeletePortfolioUseCase(portfolio_repository=repo)
+
+
+# ------------------------------------------------------------------
+# Infrastructure dependencies (transactions)
+# ------------------------------------------------------------------
+
+
+async def get_transaction_repository(
+    session: AsyncSession = Depends(get_session),
+) -> TransactionRepository:
+    """Provide a TransactionRepository backed by PostgreSQL."""
+    return PostgresTransactionRepository(session)
+
+
+def get_cost_basis_calculator() -> CostBasisCalculator:
+    """Provide a CostBasisCalculator with the default FIFO strategy."""
+    return CostBasisCalculator(strategy=FIFOStrategy())
+
+
+# ------------------------------------------------------------------
+# Use-case dependencies (transactions)
+# ------------------------------------------------------------------
+
+
+async def get_record_transaction_use_case(
+    txn_repo: TransactionRepository = Depends(get_transaction_repository),
+    holding_repo: HoldingRepository = Depends(get_holding_repository),
+    calculator: CostBasisCalculator = Depends(get_cost_basis_calculator),
+) -> RecordTransactionUseCase:
+    """Provide the RecordTransactionUseCase with its dependencies."""
+    return RecordTransactionUseCase(
+        transaction_repository=txn_repo,
+        holding_repository=holding_repo,
+        cost_basis_calculator=calculator,
+    )

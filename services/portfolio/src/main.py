@@ -19,6 +19,7 @@ from bastion_common.middleware import (
 
 from src.api.v1.routes.auth import router as auth_router
 from src.api.v1.routes.portfolios import router as portfolios_router
+from src.api.v1.routes.transactions import router as transactions_router
 from src.infrastructure.config import get_settings
 from src.infrastructure.database import engine
 
@@ -103,6 +104,7 @@ def create_app() -> FastAPI:
     # ----- Routers -----
     app.include_router(auth_router, prefix="/api/v1")
     app.include_router(portfolios_router, prefix="/api/v1")
+    app.include_router(transactions_router, prefix="/api/v1")
 
     return app
 
