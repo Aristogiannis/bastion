@@ -4,9 +4,10 @@ from __future__ import annotations
 
 from collections.abc import AsyncIterator
 
-from fastapi import Depends
+from fastapi import Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from src.application.interfaces.price_service import PriceService
 from src.application.use_cases.authenticate_user import (
     LoginUserUseCase,
     RefreshTokenUseCase,
@@ -18,6 +19,9 @@ from src.application.use_cases.create_portfolio import (
     GetPortfoliosUseCase,
     UpdatePortfolioUseCase,
 )
+from src.application.use_cases.get_portfolio_performance import (
+    GetPortfolioPerformanceUseCase,
+)
 from src.application.use_cases.record_transaction import RecordTransactionUseCase
 from src.domain.repositories.holding_repository import HoldingRepository
 from src.domain.repositories.portfolio_repository import PortfolioRepository
@@ -27,6 +31,7 @@ from src.domain.services.cost_basis_calculator import (
     CostBasisCalculator,
     FIFOStrategy,
 )
+from src.domain.services.portfolio_valuation import PortfolioValuationService
 from src.infrastructure.auth.jwt_service import JWTService
 from src.infrastructure.auth.password_hasher import PasswordHasher
 from src.infrastructure.config import Settings, get_settings
@@ -196,4 +201,47 @@ async def get_record_transaction_use_case(
         transaction_repository=txn_repo,
         holding_repository=holding_repo,
         cost_basis_calculator=calculator,
+    )
+
+
+# ------------------------------------------------------------------
+# Infrastructure dependencies (pricing / valuation)
+# ------------------------------------------------------------------
+
+
+def get_price_service(request: Request) -> PriceService:
+    """Provide the PriceService from application state.
+
+    The ``MarketDataClient`` is created once during application lifespan
+    and stored on ``app.state.price_service``.
+    """
+    return request.app.state.price_service
+
+
+async def get_valuation_service(
+    holding_repo: HoldingRepository = Depends(get_holding_repository),
+    price_service: PriceService = Depends(get_price_service),
+) -> PortfolioValuationService:
+    """Provide a PortfolioValuationService with its dependencies."""
+    return PortfolioValuationService(
+        holding_repository=holding_repo,
+        price_service=price_service,
+    )
+
+
+# ------------------------------------------------------------------
+# Use-case dependencies (performance)
+# ------------------------------------------------------------------
+
+
+async def get_performance_use_case(
+    portfolio_repo: PortfolioRepository = Depends(get_portfolio_repository),
+    holding_repo: HoldingRepository = Depends(get_holding_repository),
+    price_service: PriceService = Depends(get_price_service),
+) -> GetPortfolioPerformanceUseCase:
+    """Provide the GetPortfolioPerformanceUseCase with its dependencies."""
+    return GetPortfolioPerformanceUseCase(
+        portfolio_repository=portfolio_repo,
+        holding_repository=holding_repo,
+        price_service=price_service,
     )
