@@ -2,10 +2,10 @@
 
 from __future__ import annotations
 
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Response, status
+from fastapi import APIRouter, Depends, Query, Response, status
 
 from bastion_common.middleware.error_handler import AuthorizationError, NotFoundError
 
@@ -14,6 +14,7 @@ from src.api.v1.dependencies import (
     get_create_portfolio_use_case,
     get_delete_portfolio_use_case,
     get_holding_repository,
+    get_performance_use_case,
     get_portfolio_repository,
     get_portfolios_use_case,
     get_update_portfolio_use_case,
@@ -23,6 +24,10 @@ from src.application.use_cases.create_portfolio import (
     DeletePortfolioUseCase,
     GetPortfoliosUseCase,
     UpdatePortfolioUseCase,
+)
+from src.application.use_cases.get_portfolio_performance import (
+    GetPortfolioPerformanceUseCase,
+    PerformanceResponse,
 )
 from src.domain.models.holding import HoldingDetail
 from src.domain.models.portfolio import PortfolioCreate, PortfolioSummary, PortfolioUpdate
@@ -162,3 +167,25 @@ async def list_holdings(
         )
         for h in holdings
     ]
+
+
+@router.get("/{portfolio_id}/performance", response_model=PerformanceResponse)
+async def get_portfolio_performance(
+    portfolio_id: UUID,
+    current_user: Annotated[User, Depends(get_current_user)],
+    portfolio_repo: Annotated[PortfolioRepository, Depends(get_portfolio_repository)],
+    use_case: Annotated[
+        GetPortfolioPerformanceUseCase, Depends(get_performance_use_case)
+    ],
+    period: Annotated[
+        Literal["1d", "1w", "1m", "3m", "6m", "1y", "ytd", "all"],
+        Query(description="Performance reporting period"),
+    ] = "1m",
+) -> PerformanceResponse:
+    """Return performance metrics for a portfolio over the given period.
+
+    Requires authentication and verifies portfolio ownership before
+    delegating to the performance use case.
+    """
+    await _get_owned_portfolio(portfolio_id, current_user, portfolio_repo)
+    return await use_case.execute(portfolio_id, period)

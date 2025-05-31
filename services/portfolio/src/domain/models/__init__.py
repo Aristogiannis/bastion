@@ -22,7 +22,6 @@ from src.domain.models.transaction import (
     TransactionType,
 )
 from src.domain.models.user import User, UserCreate, UserResponse
-from src.domain.services.portfolio_valuation import PortfolioValuation
 from src.domain.events.portfolio_events import (
     PortfolioUpdatedEvent,
     TransactionRecordedEvent,
@@ -46,8 +45,6 @@ __all__ = [
     "User",
     "UserCreate",
     "UserResponse",
-    # Valuation
-    "PortfolioValuation",
     # Events
     "PortfolioUpdatedEvent",
     "TransactionRecordedEvent",
