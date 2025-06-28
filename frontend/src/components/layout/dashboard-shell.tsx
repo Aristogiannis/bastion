@@ -7,6 +7,7 @@ import { Topbar } from "./topbar";
 import { MobileSidebar } from "./mobile-sidebar";
 import { useAuthStore } from "@/stores/auth-store";
 import { Skeleton } from "@/components/ui/skeleton";
+import { TickerStrip } from "@/components/market/ticker-strip";
 
 export function DashboardShell({ children }: { children: React.ReactNode }) {
   const router = useRouter();
@@ -64,6 +65,7 @@ export function DashboardShell({ children }: { children: React.ReactNode }) {
             }
           }}
         />
+        <TickerStrip />
         <main className="flex-1 overflow-auto p-6">{children}</main>
       </div>
     </div>
