@@ -1,7 +1,40 @@
-# Domain value objects and entities
-#
-# This package contains the core domain models for the analytics service:
-# - RiskMetrics (VaR, CVaR, volatility, Sharpe ratio, max drawdown)
-# - CorrelationMatrix (asset correlation and covariance structures)
-# - BacktestResult (historical strategy performance results)
-# - EfficientFrontier (mean-variance optimization outputs)
+"""Core domain models for the analytics service."""
+
+from src.domain.models.backtest import (
+    BacktestConfig,
+    BacktestResult,
+    BacktestSnapshot,
+    DrawdownPeriod,
+    RebalanceFrequency,
+)
+from src.domain.models.correlation import CorrelationMatrix, CovarianceMatrix
+from src.domain.models.optimization import (
+    EfficientFrontier,
+    OptimalPortfolio,
+    OptimizationConstraints,
+)
+from src.domain.models.risk_metrics import (
+    PortfolioWeights,
+    ReturnSeries,
+    RiskMetrics,
+    VaRMethod,
+    VaRResult,
+)
+
+__all__ = [
+    "BacktestConfig",
+    "BacktestResult",
+    "BacktestSnapshot",
+    "CorrelationMatrix",
+    "CovarianceMatrix",
+    "DrawdownPeriod",
+    "EfficientFrontier",
+    "OptimalPortfolio",
+    "OptimizationConstraints",
+    "PortfolioWeights",
+    "RebalanceFrequency",
+    "ReturnSeries",
+    "RiskMetrics",
+    "VaRMethod",
+    "VaRResult",
+]
